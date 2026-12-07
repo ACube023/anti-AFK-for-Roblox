@@ -7,7 +7,6 @@ A lightweight, standalone Windows desktop anti-AFK utility built with C# (.NET 6
 
 ## Features
 
-- **Minimalist Dark-Gray Executor UI**: Frameless window with custom rounded gray-and-white dropdown menus, smooth chevron rotation and expansion animations, and Dynamic Island numeric inputs.
 - **Target Window Locking**: Enumerates visible windows with a one-click filter for Roblox instances, displaying live `HWND` and client-area resolution (`Width x Height`).
 - **Dual Dispatch & Action Modes**:
   - **Brief Foreground**: Briefly brings the target window to the foreground to dispatch hardware scan-code keystrokes (`Space`, `W`, `A`, `S`, `D`) or relative clicks, restores your previous active window, and optionally minimizes the target window afterward.
@@ -45,29 +44,34 @@ cd anti-AFK-for-Roblox
 ---
 
 # 中文說明
+
 基於 C# (.NET 6 WPF) 與 Windows Win32 API 開發的輕量化獨立版防閒置桌面工具，採用極簡深灰圓角介面設計。
 
-核心功能
-極簡深灰圓角介面：無邊框視窗設計，搭配自訂圓角灰底白字下拉選單、展開動畫與動態島數值輸入框。
+---
 
-目標視窗鎖定：自動偵測可見視窗（支援一鍵僅顯示 Roblox 視窗），即時顯示 HWND 與客戶區解析度。
+## 功能
 
-雙傳送與動作模式：
+- **目標視窗鎖定：自動偵測可見視窗（支援一鍵僅顯示 Roblox 視窗），即時顯示 HWND 與客戶區解析度。
 
-瞬切模擬：短暫切換至目標視窗發送硬體掃描碼按鍵（Space / W / A / S / D）或指定座標點擊，完成後自動切回原工作視窗並支援發送後最小化。
+- **雙傳送與動作模式：
 
-純點擊：針對目標視窗內指定比例座標執行點擊，內建安全邊界與隨機像素微幅偏移。
+- **瞬切模擬：短暫切換至目標視窗發送硬體掃描碼按鍵（Space / W / A / S / D）或指定座標點擊，完成後自動切回原工作視窗並支援發送後最小化。
 
-視覺化座標選取器：點擊「選取位置」可開啟半透明十字準星覆蓋層，直接在遊戲畫面上點擊設定目標座標。
+- **純點擊：針對目標視窗內指定比例座標執行點擊，內建安全邊界與隨機像素微幅偏移。
 
-彈性排程與全域停止快捷鍵：支援自訂觸發間隔、隨機浮動秒數、即時倒數計時顯示，以及自訂全域緊急停止快捷鍵（預設 Ctrl + Shift + F8）。
+- **視覺化座標選取器：點擊「選取位置」可開啟半透明十字準星覆蓋層，直接在遊戲畫面上點擊設定目標座標。
 
-主題色彩自訂：內建深色（黑白灰預設）、淺色與自訂 #RRGGBB 色碼模式，所有設定自動儲存至 config.json。
+- **彈性排程與全域停止快捷鍵：支援自訂觸發間隔、隨機浮動秒數、即時倒數計時顯示，以及自訂全域緊急停止快捷鍵（預設 Ctrl + Shift + F8）。
 
-使用與編譯方式
+- **主題色彩自訂：內建深色（黑白灰預設）、淺色與自訂 #RRGGBB 色碼模式，所有設定自動儲存至 config.json。
+
+---
+
+## 使用與編譯方式
 直接從右側 Releases 下載 AntiAFK.exe 即可免安裝執行（若遊戲以系統管理員身分執行，請同樣以管理員身分開啟本程式）。
 
 若需自行編譯，安裝 .NET 6.0 SDK 後執行 build_exe.bat 即可於 dist\AntiAFK.exe 產出單檔執行檔。
+
 ### 更新至 GitHub 指令
 
 將上方內容儲存為專案根目錄（`C:\Users\user\Downloads\AntiAFK_CSharp_WPF_v3\AntiAFK_CSharp`）下的 **`README.md`** 後，在 PowerShell 執行：
