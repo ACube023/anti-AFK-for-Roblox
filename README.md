@@ -40,6 +40,7 @@ A lightweight, standalone Windows desktop anti-AFK utility built with C# (.NET 6
 git clone [https://github.com/ACube023/anti-AFK-for-Roblox.git](https://github.com/ACube023/anti-AFK-for-Roblox.git)
 cd anti-AFK-for-Roblox
 .\build_exe.bat
+```
 
 ---
 
@@ -75,3 +76,4 @@ cd anti-AFK-for-Roblox
 git add README.md
 git commit -m "Add README.md"
 git push
+```
