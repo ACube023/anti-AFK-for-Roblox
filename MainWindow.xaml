@@ -1,0 +1,509 @@
+<Window x:Class="AntiAFK.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Anti-AFK"
+        Width="740" Height="490"
+        MinWidth="580" MinHeight="430"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- 紅燈呼吸漸變閃爍動畫（執行中啟用） -->
+        <Storyboard x:Key="RedPulseStoryboard" RepeatBehavior="Forever" AutoReverse="True">
+            <DoubleAnimation Storyboard.TargetName="TopStatusLed"
+                             Storyboard.TargetProperty="Opacity"
+                             From="1.0" To="0.22"
+                             Duration="0:0:0.95">
+                <DoubleAnimation.EasingFunction>
+                    <SineEase EasingMode="EaseInOut"/>
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="CenterHaloRing"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0.85" To="0.18"
+                             Duration="0:0:1.1">
+                <DoubleAnimation.EasingFunction>
+                    <SineEase EasingMode="EaseInOut"/>
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Window.Resources>
+
+    <!-- 曜石黑無邊框主容器 -->
+    <Border x:Name="OuterFrame"
+            Background="{DynamicResource BgRootBrush}"
+            BorderBrush="{DynamicResource BorderSubtleBrush}"
+            BorderThickness="1"
+            CornerRadius="14">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ==================== 頂部標題列：小狀態燈 + 標題 + 迷你Tab列 + Mac三色圓點 ==================== -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource BgSidebarBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="14,14,0,0"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid Margin="16,0,14,0">
+                    <!-- 左側：文字大小狀態燈 + 品牌標題 -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <!-- 小狀態燈（約等於文字高度 11px：停止時綠燈常亮，執行時紅燈慢速呼吸閃爍） -->
+                        <Grid Width="11" Height="11" Margin="0,1,8,0" VerticalAlignment="Center">
+                            <Ellipse x:Name="TopStatusLed" Width="9.5" Height="9.5" Fill="#10B981"/>
+                        </Grid>
+
+                        <TextBlock x:Name="AppTitleText" Text="Anti-AFK"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontFamily="Segoe UI, Microsoft JhengHei UI"
+                                   FontSize="13.5" FontWeight="Bold"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- 中央：小型精簡分類 Tab 切換列（帶懸停與切換動畫） -->
+                    <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Background="{DynamicResource BgInputBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="9"
+                            Padding="3,2.5">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="TabHub" Content="Hub" IsChecked="True"
+                                         Style="{StaticResource MiniTabRadioStyle}" Checked="TabRadio_Checked"/>
+                            <RadioButton x:Name="TabConfig" Content="Action"
+                                         Style="{StaticResource MiniTabRadioStyle}" Checked="TabRadio_Checked"/>
+                            <RadioButton x:Name="TabLogs" Content="Console"
+                                         Style="{StaticResource MiniTabRadioStyle}" Checked="TabRadio_Checked"/>
+                            <RadioButton x:Name="TabSettings" Content="Settings" Margin="0"
+                                         Style="{StaticResource MiniTabRadioStyle}" Checked="TabRadio_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 右上角：Mac 風格三顆圓點（關閉 / 最小化 / 全螢幕） -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="MacCloseBtn" Background="#FF5F56" Tag="✕"
+                                Click="CloseBtn_Click" Style="{StaticResource MacTrafficButton}" ToolTip="Close"/>
+                        <Button x:Name="MacMinBtn" Background="#FFBD2E" Tag="−"
+                                Click="MinimizeBtn_Click" Style="{StaticResource MacTrafficButton}" ToolTip="Minimize"/>
+                        <Button x:Name="MacMaxBtn" Background="#27C93F" Tag="+" Margin="0"
+                                Click="MaximizeBtn_Click" Style="{StaticResource MacTrafficButton}" ToolTip="Fullscreen / Restore"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ==================== 主工作區（切換 Tab 時具備平滑淡入與微位移動畫） ==================== -->
+            <Grid Grid.Row="1" Margin="18,14,18,16">
+
+                <!-- ==================== 分頁 1：HUB（極簡中心大視覺狀態 + 精簡控制鈕，無卷軸） ==================== -->
+                <Grid x:Name="ViewHub" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <TranslateTransform Y="0"/>
+                    </Grid.RenderTransform>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 頂部極簡目標視窗連接列 -->
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource BgCardBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="10,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ComboBox x:Name="WindowCombo" Style="{StaticResource CustomDropdownComboBoxStyle}" Grid.Column="0" Height="30"
+                                      FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="11.5"
+                                      SelectionChanged="WindowCombo_SelectionChanged"/>
+
+                            <CheckBox x:Name="OnlyRobloxCheck" Grid.Column="1" Content="Roblox" IsChecked="True"
+                                      Style="{StaticResource ModernCheckBox}" Margin="10,0,8,0"
+                                      Checked="OnlyRobloxCheck_Changed" Unchecked="OnlyRobloxCheck_Changed"/>
+
+                            <Button x:Name="RefreshBtn" Grid.Column="2" Content="Refresh" Click="RefreshWindows_Click"
+                                    Style="{StaticResource SecondaryPillButton}" Height="30" Padding="11,4"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 中心大視覺狀態儀表（Hero Status Ring） -->
+                    <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6">
+                        <!-- 外層呼吸光環 -->
+                        <Ellipse x:Name="CenterHaloRing"
+                                 Width="196" Height="196"
+                                 Stroke="{DynamicResource BorderFocusBrush}"
+                                 StrokeThickness="1.5"
+                                 Opacity="0.45"/>
+
+                        <!-- 內層曜石圓盤 -->
+                        <Border Width="178" Height="178"
+                                CornerRadius="89"
+                                Background="{DynamicResource BgCardBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1.2">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock x:Name="HeroStateLabel"
+                                           Text="STANDBY"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"/>
+
+                                <TextBlock x:Name="CountdownText"
+                                           Text="-- : --"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontFamily="Consolas"
+                                           FontSize="30"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,4,0,4"/>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock x:Name="ExecCountText"
+                                               Text="0 pulses"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="11"
+                                               FontWeight="Bold"/>
+                                    <TextBlock Text="  •  " Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                    <TextBlock x:Name="TargetResText"
+                                               Text="No Target"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="11"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 底部極簡核心操作按鈕列（Inject / Stop / Test + 快捷鍵提示） -->
+                    <Grid Grid.Row="2">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="StartBtn" Content="▶  Start" Click="StartBtn_Click"
+                                    Style="{StaticResource PrimaryPillButton}" Width="124" Height="36" Margin="0,0,10,0"/>
+                            <Button x:Name="StopBtn" Content="■  Stop" Click="StopBtn_Click" IsEnabled="False"
+                                    Style="{StaticResource DangerPillButton}" Width="104" Height="36" Margin="0,0,10,0"/>
+                            <Button x:Name="TestBtn" Content="Test Pulse" Click="TestBtn_Click"
+                                    Style="{StaticResource SecondaryPillButton}" Width="108" Height="36"/>
+                        </StackPanel>
+
+                        <TextBlock x:Name="HotkeyHintText"
+                                   Text="Ctrl+Shift+F8"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+                </Grid>
+
+                <!-- ==================== 分頁 2：ACTION（週期、動作模式與快捷鍵分類設定，無卷軸） ==================== -->
+                <Grid x:Name="ViewConfig" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <TranslateTransform Y="0"/>
+                    </Grid.RenderTransform>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 區塊 A：週期與隨機波動（滑桿 + 右側動態島輸入框） -->
+                    <Border Grid.Row="0" Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock x:Name="TimingSectionTitle" Text="TIMING &amp; JITTER"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas"
+                                       FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+
+                            <!-- Interval -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="78"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="108"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="IntervalLabel" Grid.Column="0" Text="Interval"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI, Microsoft JhengHei UI"
+                                           FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Slider x:Name="IntervalSlider" Grid.Column="1" Minimum="0" Maximum="1200" Value="900"
+                                        TickFrequency="100" IsSnapToTickEnabled="True"
+                                        Style="{StaticResource SmoothSliderStyle}" Margin="6,0,12,0"
+                                        ValueChanged="IntervalSlider_ValueChanged"/>
+                                <Border Grid.Column="2" Background="{DynamicResource IslandBgBrush}"
+                                        BorderBrush="{DynamicResource BorderFocusBrush}" BorderThickness="1"
+                                        CornerRadius="15" Height="30" Padding="8,0">
+                                    <Grid>
+                                        <TextBox x:Name="IntervalIslandBox" Text="900"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="{DynamicResource IslandTextBrush}"
+                                                 CaretBrush="{DynamicResource IslandTextBrush}"
+                                                 FontFamily="Consolas" FontSize="12.5" FontWeight="Bold"
+                                                 TextAlignment="Center" VerticalContentAlignment="Center"
+                                                 Margin="0,0,18,0"
+                                                 LostFocus="IntervalIslandBox_Commit" KeyDown="IslandBox_KeyDown"/>
+                                        <TextBlock x:Name="SecUnitLabel" Text="s" Foreground="{DynamicResource AccentBrush}"
+                                                   FontFamily="Consolas" FontSize="11" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Jitter -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="78"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="108"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="JitterLabel" Grid.Column="0" Text="Jitter"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI, Microsoft JhengHei UI"
+                                           FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Slider x:Name="JitterSlider" Grid.Column="1" Minimum="0" Maximum="60" Value="0"
+                                        TickFrequency="5" IsSnapToTickEnabled="True"
+                                        Style="{StaticResource SmoothSliderStyle}" Margin="6,0,12,0"
+                                        ValueChanged="JitterSlider_ValueChanged"/>
+                                <Border Grid.Column="2" Background="{DynamicResource IslandBgBrush}"
+                                        BorderBrush="{DynamicResource BorderFocusBrush}" BorderThickness="1"
+                                        CornerRadius="15" Height="30" Padding="8,0">
+                                    <Grid>
+                                        <TextBox x:Name="JitterIslandBox" Text="0"
+                                                 Background="Transparent" BorderThickness="0"
+                                                 Foreground="{DynamicResource IslandTextBrush}"
+                                                 CaretBrush="{DynamicResource IslandTextBrush}"
+                                                 FontFamily="Consolas" FontSize="12.5" FontWeight="Bold"
+                                                 TextAlignment="Center" VerticalContentAlignment="Center"
+                                                 Margin="0,0,22,0"
+                                                 LostFocus="JitterIslandBox_Commit" KeyDown="IslandBox_KeyDown"/>
+                                        <TextBlock x:Name="JitterUnitLabel" Text="±s" Foreground="{DynamicResource AccentBrush}"
+                                                   FontFamily="Consolas" FontSize="11" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 區塊 B：模擬動作與座標 -->
+                    <Border Grid.Row="1" Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock x:Name="ActionSectionTitle" Text="INPUT SIMULATION"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas"
+                                           FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="MinimizeAfterCheck" Content="Minimize after pulse" IsChecked="True"
+                                          Style="{StaticResource ModernCheckBox}" HorizontalAlignment="Right"
+                                          Checked="ConfigControl_Changed" Unchecked="ConfigControl_Changed"/>
+                            </Grid>
+
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="2.5" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="DispatchBriefRadio" Content="Pulse Focus" GroupName="DispatchGroup"
+                                                     IsChecked="True" Style="{StaticResource SegmentToggleStyle}"
+                                                     Checked="DispatchMode_Changed"/>
+                                        <RadioButton x:Name="DispatchFgClickRadio" Content="Direct Click" GroupName="DispatchGroup"
+                                                     Style="{StaticResource SegmentToggleStyle}"
+                                                     Checked="DispatchMode_Changed"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="2.5" Margin="0,0,10,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="ActionKeyRadio" Content="Key" GroupName="ActionGroup"
+                                                     IsChecked="True" Style="{StaticResource SegmentToggleStyle}"
+                                                     Checked="ActionMode_Changed"/>
+                                        <RadioButton x:Name="ActionClickRadio" Content="Click" GroupName="ActionGroup"
+                                                     Style="{StaticResource SegmentToggleStyle}"
+                                                     Checked="ActionMode_Changed"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,6">
+                                    <ComboBox x:Name="KeyCombo" Style="{StaticResource CustomDropdownComboBoxStyle}" Width="76" Height="28" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold"
+                                              SelectionChanged="ConfigControl_Changed">
+                                        <ComboBoxItem Content="Space" IsSelected="True"/>
+                                        <ComboBoxItem Content="W"/>
+                                        <ComboBoxItem Content="A"/>
+                                        <ComboBoxItem Content="S"/>
+                                        <ComboBoxItem Content="D"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="HoldMsBox" Text="80" Width="48" Height="28" TextAlignment="Center"
+                                             Margin="6,0,0,0" Style="{StaticResource ModernTextBox}" TextChanged="ConfigControl_Changed"/>
+                                    <TextBlock Text="ms" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock Text="X" Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <TextBox x:Name="XRatioBox" Text="0.5" Width="48" Height="28" TextAlignment="Center"
+                                             Style="{StaticResource ModernTextBox}" TextChanged="ConfigControl_Changed"/>
+                                    <TextBlock Text="Y" Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                                    <TextBox x:Name="YRatioBox" Text="0.5" Width="48" Height="28" TextAlignment="Center"
+                                             Style="{StaticResource ModernTextBox}" TextChanged="ConfigControl_Changed"/>
+                                    <Button x:Name="PickPointBtn" Content="Pick" Click="PickPointBtn_Click"
+                                            Style="{StaticResource SecondaryPillButton}" Height="28" Padding="10,3" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 區塊 C：全域緊急停止快捷鍵 -->
+                    <Border Grid.Row="2" Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="14,10">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="HotkeySectionTitle" Text="STOP HOTKEY"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontFamily="Consolas"
+                                           FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <CheckBox x:Name="ModCtrlCheck" Content="Ctrl" IsChecked="True" Style="{StaticResource ModernCheckBox}"
+                                          Margin="0,0,8,0" Checked="HotkeyControl_Changed" Unchecked="HotkeyControl_Changed"/>
+                                <CheckBox x:Name="ModShiftCheck" Content="Shift" IsChecked="True" Style="{StaticResource ModernCheckBox}"
+                                          Margin="0,0,8,0" Checked="HotkeyControl_Changed" Unchecked="HotkeyControl_Changed"/>
+                                <CheckBox x:Name="ModAltCheck" Content="Alt" IsChecked="False" Style="{StaticResource ModernCheckBox}"
+                                          Margin="0,0,8,0" Checked="HotkeyControl_Changed" Unchecked="HotkeyControl_Changed"/>
+                                <ComboBox x:Name="HotkeyCombo" Style="{StaticResource CustomDropdownComboBoxStyle}" Width="68" Height="28" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold"
+                                          Margin="0,0,8,0" SelectionChanged="HotkeyControl_Changed">
+                                    <ComboBoxItem Content="F6"/>
+                                    <ComboBoxItem Content="F7"/>
+                                    <ComboBoxItem Content="F8" IsSelected="True"/>
+                                    <ComboBoxItem Content="F9"/>
+                                    <ComboBoxItem Content="F10"/>
+                                    <ComboBoxItem Content="F11"/>
+                                    <ComboBoxItem Content="F12"/>
+                                    <ComboBoxItem Content="Q"/>
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Z"/>
+                                </ComboBox>
+                                <Button x:Name="ApplyHotkeyBtn" Content="Bind" Click="ApplyHotkeyBtn_Click"
+                                        Style="{StaticResource SecondaryPillButton}" Height="28" Padding="10,3"/>
+                            </StackPanel>
+
+                            <TextBlock x:Name="SaveStatusText" Text="Saved" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontFamily="Consolas" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== 分頁 3：CONSOLE（日誌輸出，採用自訂上下圓角迷你卷軸） ==================== -->
+                <Border x:Name="ViewLogs" Visibility="Collapsed"
+                        Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="14,12" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <TranslateTransform Y="0"/>
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <TextBlock x:Name="ConsoleHeaderText" Text="ACTIVITY LOG"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <Button x:Name="ClearLogBtn" Content="Clear" Click="ClearLogBtn_Click"
+                                    Style="{StaticResource SecondaryPillButton}" HorizontalAlignment="Right" Padding="10,4" FontSize="11"/>
+                        </Grid>
+
+                        <ScrollViewer x:Name="LogScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <TextBox x:Name="LogTextBox"
+                                     Background="{DynamicResource BgInputBrush}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                     BorderThickness="1"
+                                     FontFamily="Consolas" FontSize="11.5"
+                                     IsReadOnly="True"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Disabled"
+                                     Padding="10"/>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- ==================== 分頁 4：SETTINGS（語言切換 English / 繁體中文 + 主題配色，採用自訂圓角迷你卷軸） ==================== -->
+                <ScrollViewer x:Name="ViewSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" RenderTransformOrigin="0.5,0.5">
+                    <ScrollViewer.RenderTransform>
+                        <TranslateTransform Y="0"/>
+                    </ScrollViewer.RenderTransform>
+                    <StackPanel Margin="0,0,4,0">
+                        <!-- 語言切換卡片（預設英文 English） -->
+                        <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,10">
+                            <Grid>
+                                <TextBlock x:Name="LanguageTitleText" Text="LANGUAGE"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Border HorizontalAlignment="Right"
+                                        Background="{DynamicResource BgInputBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="LangEnRadio" Content="English" GroupName="LangGroup"
+                                                     IsChecked="True" Style="{StaticResource SegmentToggleStyle}" Checked="LanguageRadio_Checked"/>
+                                        <RadioButton x:Name="LangZhRadio" Content="繁體中文" GroupName="LangGroup"
+                                                     Style="{StaticResource SegmentToggleStyle}" Checked="LanguageRadio_Checked"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 主題模式卡片 -->
+                        <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock x:Name="ThemeTitleText" Text="THEME MODE"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontFamily="Consolas" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
+
+                                <Border Background="{DynamicResource BgInputBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="3">
+                                    <UniformGrid Columns="3">
+                                        <RadioButton x:Name="ThemeDarkRadio" Content="Dark (Default)" GroupName="ThemeModeGroup"
+                                                     IsChecked="True" Style="{StaticResource SegmentToggleStyle}" Checked="ThemeModeRadio_Checked"/>
+                                        <RadioButton x:Name="ThemeLightRadio" Content="Light" GroupName="ThemeModeGroup"
+                                                     Style="{StaticResource SegmentToggleStyle}" Checked="ThemeModeRadio_Checked"/>
+                                        <RadioButton x:Name="ThemeCustomRadio" Content="Custom" GroupName="ThemeModeGroup"
+                                                     Style="{StaticResource SegmentToggleStyle}" Checked="ThemeModeRadio_Checked"/>
+                                    </UniformGrid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 自訂色碼卡片 -->
+                        <Border Background="{DynamicResource BgCardBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14,11">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock x:Name="CustomColorsTitleText" Text="CUSTOM HEX PALETTE"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <Button x:Name="ResetColorsBtn" Content="Reset" Click="ResetThemeColors_Click"
+                                            Style="{StaticResource SecondaryPillButton}" HorizontalAlignment="Right" Padding="10,4" FontSize="11"/>
+                                </Grid>
+
+                                <StackPanel x:Name="CustomColorRowsPanel"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

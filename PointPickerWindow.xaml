@@ -1,0 +1,36 @@
+<Window x:Class="AntiAFK.PointPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#5509090B"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Cursor="Cross">
+    <Grid x:Name="RootGrid"
+          Background="#01000000"
+          MouseMove="RootGrid_MouseMove"
+          MouseLeftButtonDown="RootGrid_MouseLeftButtonDown"
+          MouseRightButtonDown="RootGrid_MouseRightButtonDown">
+        <Border BorderBrush="#FAFAFA" BorderThickness="1.5"/>
+
+        <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0"
+                Background="#E609090B" BorderBrush="#52525E" BorderThickness="1"
+                CornerRadius="18" Padding="18,8">
+            <TextBlock x:Name="PickerHintText"
+                       Text="Click target position on screen (ESC or Right-Click to cancel)"
+                       Foreground="#FAFAFA" FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="12" FontWeight="Bold"/>
+        </Border>
+
+        <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False">
+            <Line x:Name="HorizLine" Stroke="#A1A1AA" StrokeThickness="1" StrokeDashArray="4 4"/>
+            <Line x:Name="VertLine" Stroke="#A1A1AA" StrokeThickness="1" StrokeDashArray="4 4"/>
+            <Ellipse x:Name="TargetRing" Width="20" Height="20" Stroke="#FAFAFA" StrokeThickness="1.5"/>
+            <Border x:Name="CoordTag" Background="#E609090B" BorderBrush="#3F3F46" BorderThickness="1"
+                    CornerRadius="6" Padding="8,4">
+                <TextBlock x:Name="CoordText" Foreground="#FAFAFA" FontFamily="Consolas" FontSize="11" FontWeight="Bold"/>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>

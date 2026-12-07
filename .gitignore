@@ -1,0 +1,10 @@
+# Visual Studio / .NET 編譯暫存目錄
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+
+# 本機設定檔
+config.json
