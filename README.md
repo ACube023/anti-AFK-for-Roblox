@@ -44,7 +44,7 @@ cd anti-AFK-for-Roblox
 
 ---
 
-中文說明
+# 中文說明
 基於 C# (.NET 6 WPF) 與 Windows Win32 API 開發的輕量化獨立版防閒置桌面工具，採用極簡深灰圓角介面設計。
 
 核心功能
